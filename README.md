@@ -8,9 +8,11 @@ A self-hosted web tool for every encoding and crypto chore in one place: modern 
 
 ## Why this exists
 
-Online encoder and hash sites see everything you paste into them. This is one Flask app you run yourself: the data stays on your host, the crypto uses a real library instead of a hand rolled implementation, and every page works without JavaScript.
+Online encoder and hash sites see everything you paste into them. This is one Flask app you run yourself: the data stays on your host, the crypto uses a real library instead of a hand rolled implementation, and the page needs no JavaScript at all.
 
 ## Sections and operations
+
+Every operation below sits in one dropdown on a single page. The Encrypt button runs the operation that takes plaintext, the Decrypt button runs its inverse where one exists.
 
 ### Modern encryption
 
@@ -45,29 +47,17 @@ Format detection (Base64, hex, URL, JWT, number, plain text), Shannon entropy, c
 
 ## Screenshots
 
-Overview of the five sections:
+The empty tool: pick the operation, type in the input box.
 
-![Overview](docs/screenshots/overview.png)
+![Empty tool](docs/screenshots/tool-empty.png)
 
-AES-256-GCM encryption with a passphrase:
+AES-256-GCM encryption of a message with a passphrase, the JSON bundle in the output box:
 
-![Modern encryption](docs/screenshots/modern.png)
+![After encryption](docs/screenshots/tool-encrypt.png)
 
-Argon2id password hashing:
+The same bundle decrypted back to the original text:
 
-![Hashing](docs/screenshots/hash.png)
-
-Vigenère, one of the classical ciphers:
-
-![Classical ciphers](docs/screenshots/classic.png)
-
-Base64 with the URL-safe alphabet:
-
-![Encoding](docs/screenshots/encoding.png)
-
-Analysing an encoded string:
-
-![Analysis](docs/screenshots/analysis.png)
+![After decryption](docs/screenshots/tool-decrypt.png)
 
 ## Installation
 
@@ -88,21 +78,27 @@ PORT=8080 SECRET_KEY="$(python3 -c 'import secrets;print(secrets.token_hex(32))'
 
 ## Usage
 
-Each page exposes its operations as tabs, and every operation is also reachable with query parameters, which makes the tool scriptable and easy to bookmark:
+Pick the operation from the dropdown, type or paste into the input box, press **Encrypt** or **Decrypt**, and copy the result out of the output box. Options appear only for the operations that need them: passphrase and key derivation for the modern ciphers, a key for RSA, HMAC, Vigenere and XOR, a stored hash for the two verification operations, a shift for Caesar, the URL-safe flag for Base64.
+
+Digests, HMAC, key generation and the analysis operations have no inverse, so the Decrypt button stays disabled while they are selected rather than failing after the click.
+
+The form is a plain GET form, so every operation is also reachable with query parameters and easy to script:
 
 ```bash
-curl -s "http://127.0.0.1:5099/tool/modern?op=gcm-encrypt&text=hello&passphrase=demo&kdf=pbkdf2"
-curl -s "http://127.0.0.1:5099/tool/encoding?op=base64-encode&text=hello&urlsafe=1"
-curl -s "http://127.0.0.1:5099/tool/analysis?op=inspect&text=aGVsbG8="
+curl -s "http://127.0.0.1:5099/?family=aes-gcm&action=encrypt&text=hello&passphrase=demo&kdf=pbkdf2"
+curl -s "http://127.0.0.1:5099/?family=base64&action=encrypt&text=hello&urlsafe=1"
+curl -s "http://127.0.0.1:5099/?family=inspect&action=encrypt&text=aGVsbG8="
 ```
 
-| Page | Operations |
+The dropdown value is the `family`, the button is `action` (`encrypt` or `decrypt`), and the rest are the fields of that operation:
+
+| Section | `family` values |
 | --- | --- |
-| `/tool/modern` | `gcm-encrypt`, `gcm-decrypt`, `cbc-encrypt`, `cbc-decrypt`, `chacha-encrypt`, `chacha-decrypt`, `rsa-generate`, `rsa-encrypt`, `rsa-decrypt` |
-| `/tool/hash` | `sha`, `argon2`, `argon2-verify`, `bcrypt`, `bcrypt-verify`, `hmac` |
-| `/tool/classic` | `caesar-encode`, `caesar-decode`, `vigenere-encode`, `vigenere-decode`, `atbash`, `rot13`, `xor`, `xor-decode` |
-| `/tool/encoding` | `base64-encode`, `base64-decode`, `hex-encode`, `hex-decode`, `binary-encode`, `binary-decode`, `url-encode`, `url-decode`, `morse-encode`, `morse-decode` |
-| `/tool/analysis` | `inspect`, `compare` |
+| Modern encryption | `aes-gcm`, `aes-cbc`, `chacha`, `rsa`, `rsa-keypair` |
+| Hashing | `sha`, `argon2`, `bcrypt`, `hmac` |
+| Classical ciphers | `caesar`, `vigenere`, `atbash`, `rot13`, `xor` |
+| Encoding | `base64`, `hex`, `binary`, `url`, `morse` |
+| Analysis | `inspect`, `compare` |
 
 ## Security notes
 
@@ -115,7 +111,7 @@ curl -s "http://127.0.0.1:5099/tool/analysis?op=inspect&text=aGVsbG8="
 ## Project layout
 
 ```
-app.py                 routes for the overview and the five tool pages
+app.py                 the single route that runs the selected operation
 tools_core/
   registry.py          the operation catalogue that drives the UI
   modern.py            AES-GCM, AES-CBC, ChaCha20-Poly1305, RSA
@@ -123,8 +119,8 @@ tools_core/
   classic.py           Caesar, Vigenere, Atbash, ROT13, XOR, Morse
   encoding.py          Base64, hex, binary, URL encoding
   analysis.py          entropy, format detection, comparison
-templates/             server rendered pages
-static/style.css       dark, responsive layout
+templates/index.html   the whole page: dropdown, buttons, input, output
+static/style.css       the entire design, no JavaScript
 tests/                 unit tests for every module and every operation
 legacy/                the original shell script this project started from
 ```

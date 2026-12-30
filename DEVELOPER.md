@@ -4,25 +4,27 @@ How the tool is built, file by file, and how to add an operation.
 
 ## The core idea
 
-The app is one Flask service exposing 35 operations across five sections. There is no database, no JavaScript framework and no build step.
+The app is one Flask service exposing 35 operations across five sections, presented as one page with one dropdown and two buttons. There is no database, no JavaScript and no build step.
 
-The important design decision is the operation catalogue. Instead of a route and a template per algorithm, `tools_core/registry.py` holds a dictionary per section: each entry has an id, a label, the fields it needs, and a function that runs it. `templates/tool.html` renders any operation from that description, and the `/tool/<group>` route executes whatever the user picked. Adding an operation is one line in the catalogue plus the function behind it.
+The important design decision is the operation catalogue. Instead of a route and a template per algorithm, `tools_core/registry.py` holds a dictionary per section: each entry has an id, a label, the fields it needs, and a function that runs it. A second table, `FAMILIES`, pairs the operations into user facing choices: an `encrypt` operation and, when it exists, its `decrypt` inverse. The dropdown lists the families, the two buttons pick the side, and `index.html` renders whatever the selected operation declares. Adding an operation is one line in the catalogue plus the function behind it; adding a family is one line in `FAMILIES`.
 
 ## Files
 
 ### `app.py`
 
-Two routes. `/` redirects to the first operation so the user lands on a working field. `/tool/<group>` reads `op` from the query string or the form, looks it up in the catalogue, runs it when there is input, and renders the work area. Any `ValueError` raised by an operation becomes the error pane instead of a stack trace. `SECRET_KEY` comes from the environment or a random value per start; nothing else is configurable and nothing is persisted.
+One route. `/` reads `family` and `action` from the query string or the form, resolves the operation through `family_operation`, runs it when there is input, and renders the page with the result in the output box. The operation only runs when the input box is not empty, so loading the page never produces a hash of the empty string. A `ValueError` from an operation becomes one line of red text under the output instead of a stack trace. `/tool/<group>` is kept as a redirect so old bookmarks still land somewhere useful. `SECRET_KEY` comes from the environment or a random value per start; nothing else is configurable and nothing is persisted.
 
 ### `tools_core/registry.py`
 
-The catalogue. Each operation declares:
+Two tables.
 
-- `id` and `label` for the sidebar and the URL
-- `fields`: which inputs to render (`text`, `second`, `stored`, `key`, `passphrase`, `shift`, `kdf`, `urlsafe`, `upper`)
+`GROUPS` is the operation catalogue. Each operation declares:
+
+- `id` and `label`
+- `fields`: which inputs to show (`text`, `second`, `stored`, `key`, `passphrase`, `shift`, `kdf`, `urlsafe`, `upper`)
 - `run(values)`: a callable that takes the submitted values and returns a string, or a dictionary for structured results
 
-Decryption operations are separate entries that call the matching function with `decode=True` or through the decrypt path, which keeps the UI honest about direction.
+`FAMILIES` is what the dropdown shows: one entry per user facing operation with an `encrypt` id and a `decrypt` id, or `None` when the operation has no inverse. `family_operation(family_id, action)` resolves the pair, which is how the two buttons map onto the catalogue, and `family_groups()` keeps the sections in order for the dropdown. A family with `decrypt: None` disables the Decrypt button.
 
 ### `tools_core/modern.py`
 
@@ -52,7 +54,7 @@ Base64 (standard and URL-safe), hex, binary (eight bits per byte) and URL percen
 
 ### `templates/` and `static/`
 
-`base.html` is the shell: a thin top bar with the `SM` wordmark and the product name, and a two column layout with the sidebar of sections and operations. `tool.html` is the work area: input pane, options, toolbar, output pane. `static/app.js` implements only the copy buttons and the input/output swap. `static/style.css` is the whole design: one accent colour, one pixel borders, monospace for data and inputs, no gradients, no shadows.
+`index.html` is the whole interface: the operation dropdown with its section headings, the Encrypt and Decrypt buttons, the options row that appears only for operations that use it, the input box, the read only output box and a table for the operations that return structured data. `static/style.css` is the entire design: one accent colour, one pixel borders, monospace for data and inputs, no gradients, no shadows, no icons. There is no JavaScript anywhere in the app.
 
 ### `tests/`
 
@@ -67,4 +69,4 @@ The original shell script the project started from, kept unchanged.
 1. Write the function in the matching module. Raise `ValueError` with a readable message for bad input.
 2. Add an entry to `GROUPS` in `registry.py` with `id`, `label`, `fields` and `run`.
 3. Add a test in `tests/test_sections.py`.
-4. If the operation has an inverse, add both entries so the user can get back to the original value.
+4. If the operation has an inverse, add both entries, then add one family in `FAMILIES` pointing at both so the two buttons cover it.

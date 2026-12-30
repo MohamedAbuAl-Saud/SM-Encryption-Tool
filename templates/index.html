@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ tool_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="bar">
+    <span class="wordmark">SM</span>
+    <span class="product">{{ tool_name }}</span>
+  </header>
+  <main class="page">
+    <form method="post" class="tool">
+      <div class="controls">
+        <label class="control">
+          <span>Operation</span>
+          <select name="family">
+            {% for section, items in families %}
+              <optgroup label="{{ section }}">
+                {% for item in items %}
+                  <option value="{{ item.id }}" {% if item.id == family.id %}selected{% endif %}>{{ item.label }}</option>
+                {% endfor %}
+              </optgroup>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="buttons">
+          <button type="submit" name="action" value="encrypt">Encrypt</button>
+          <button type="submit" name="action" value="decrypt" {% if not family.decrypt %}disabled{% endif %}>Decrypt</button>
+        </div>
+      </div>
+      <div class="options">
+        {% if op and 'passphrase' in op.fields %}
+          <label class="control small"><span>Passphrase</span><input type="password" name="passphrase" value="{{ values.get('passphrase', '') }}" autocomplete="off"></label>
+        {% endif %}
+        {% if op and 'key' in op.fields %}
+          <label class="control small"><span>Key or public key</span><input type="text" name="key" value="{{ values.get('key', '') }}" autocomplete="off"></label>
+        {% endif %}
+        {% if op and 'stored' in op.fields %}
+          <label class="control small"><span>Stored hash or private key</span><input type="text" name="stored" value="{{ values.get('stored', '') }}" autocomplete="off"></label>
+        {% endif %}
+        {% if op and 'shift' in op.fields %}
+          <label class="control tiny"><span>Shift</span><input type="number" name="shift" value="{{ values.get('shift', '3') }}" min="0" max="25"></label>
+        {% endif %}
+        {% if op and 'kdf' in op.fields %}
+          <label class="control small"><span>KDF</span>
+            <select name="kdf">
+              <option value="pbkdf2" {% if values.get('kdf', 'pbkdf2') == 'pbkdf2' %}selected{% endif %}>pbkdf2-hmac-sha256</option>
+              <option value="scrypt" {% if values.get('kdf') == 'scrypt' %}selected{% endif %}>scrypt</option>
+            </select>
+          </label>
+        {% endif %}
+        {% if op and 'urlsafe' in op.fields %}
+          <label class="check"><input type="checkbox" name="urlsafe" value="1" {% if values.get('urlsafe') %}checked{% endif %}> URL-safe</label>
+        {% endif %}
+        {% if op and 'upper' in op.fields %}
+          <label class="check"><input type="checkbox" name="upper" value="1" {% if values.get('upper') %}checked{% endif %}> Uppercase</label>
+        {% endif %}
+        {% if op and 'second' in op.fields %}
+          <label class="control"><span>Second value</span><input type="text" name="second" value="{{ values.get('second', '') }}" autocomplete="off"></label>
+        {% endif %}
+      </div>
+      <label class="pane">
+        <span class="pane-label">Input</span>
+        <textarea name="text" rows="10" spellcheck="false" placeholder="Type or paste the text here">{{ values.get('text', '') }}</textarea>
+      </label>
+      <label class="pane">
+        <span class="pane-label">Output</span>
+        <textarea rows="10" readonly spellcheck="false" placeholder="The result appears here">{{ output }}</textarea>
+      </label>
+      {% if table %}
+        <table class="kv">
+          {% for key, value in table.items() %}
+            <tr><th>{{ key.replace('_', ' ') }}</th><td>{% if value is string or value is number %}{{ value }}{% else %}<code>{{ value }}</code>{% endif %}</td></tr>
+          {% endfor %}
+        </table>
+      {% endif %}
+      {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    </form>
+  </main>
+</body>
+</html>

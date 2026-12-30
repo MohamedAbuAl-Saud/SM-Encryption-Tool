@@ -107,3 +107,58 @@ def operation(name, op_id):
 
 def run_operation(op, values):
     return op["run"](values)
+
+
+FAMILIES = [
+    {"id": "aes-gcm", "label": "AES-256-GCM", "section": "Modern encryption", "encrypt": "gcm-encrypt", "decrypt": "gcm-decrypt"},
+    {"id": "aes-cbc", "label": "AES-256-CBC", "section": "Modern encryption", "encrypt": "cbc-encrypt", "decrypt": "cbc-decrypt"},
+    {"id": "chacha", "label": "ChaCha20-Poly1305", "section": "Modern encryption", "encrypt": "chacha-encrypt", "decrypt": "chacha-decrypt"},
+    {"id": "rsa", "label": "RSA-3072", "section": "Modern encryption", "encrypt": "rsa-encrypt", "decrypt": "rsa-decrypt"},
+    {"id": "rsa-keypair", "label": "RSA key pair", "section": "Modern encryption", "encrypt": "rsa-generate", "decrypt": None},
+    {"id": "sha", "label": "SHA digests", "section": "Hashing", "encrypt": "sha", "decrypt": None},
+    {"id": "argon2", "label": "Argon2id", "section": "Hashing", "encrypt": "argon2", "decrypt": "argon2-verify"},
+    {"id": "bcrypt", "label": "bcrypt", "section": "Hashing", "encrypt": "bcrypt", "decrypt": "bcrypt-verify"},
+    {"id": "hmac", "label": "HMAC-SHA256", "section": "Hashing", "encrypt": "hmac", "decrypt": None},
+    {"id": "caesar", "label": "Caesar", "section": "Classical ciphers", "encrypt": "caesar-encode", "decrypt": "caesar-decode"},
+    {"id": "vigenere", "label": "Vigenere", "section": "Classical ciphers", "encrypt": "vigenere-encode", "decrypt": "vigenere-decode"},
+    {"id": "atbash", "label": "Atbash", "section": "Classical ciphers", "encrypt": "atbash", "decrypt": "atbash"},
+    {"id": "rot13", "label": "ROT13", "section": "Classical ciphers", "encrypt": "rot13", "decrypt": "rot13"},
+    {"id": "xor", "label": "XOR", "section": "Classical ciphers", "encrypt": "xor", "decrypt": "xor-decode"},
+    {"id": "base64", "label": "Base64", "section": "Encoding", "encrypt": "base64-encode", "decrypt": "base64-decode"},
+    {"id": "hex", "label": "Hex", "section": "Encoding", "encrypt": "hex-encode", "decrypt": "hex-decode"},
+    {"id": "binary", "label": "Binary", "section": "Encoding", "encrypt": "binary-encode", "decrypt": "binary-decode"},
+    {"id": "url", "label": "URL encoding", "section": "Encoding", "encrypt": "url-encode", "decrypt": "url-decode"},
+    {"id": "morse", "label": "Morse", "section": "Encoding", "encrypt": "morse-encode", "decrypt": "morse-decode"},
+    {"id": "inspect", "label": "Analyze a value", "section": "Analysis", "encrypt": "inspect", "decrypt": None},
+    {"id": "compare", "label": "Compare two values", "section": "Analysis", "encrypt": "compare", "decrypt": None},
+]
+
+
+def family(family_id):
+    for item in FAMILIES:
+        if item["id"] == family_id:
+            return item
+    return FAMILIES[0]
+
+
+def family_operation(family_id, action):
+    item = family(family_id)
+    op_id = item.get(action)
+    if not op_id:
+        return item, None
+    group = None
+    for name, spec in GROUPS.items():
+        for op in spec["ops"]:
+            if op["id"] == op_id:
+                group = name
+                return item, op
+    return item, None
+
+
+def family_groups():
+    sections = []
+    for item in FAMILIES:
+        if not sections or sections[-1][0] != item["section"]:
+            sections.append((item["section"], []))
+        sections[-1][1].append(item)
+    return sections

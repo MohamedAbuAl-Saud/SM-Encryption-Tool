@@ -1,6 +1,6 @@
 import os
 
-from flask import Flask, abort, redirect, render_template, request, url_for
+from flask import Flask, redirect, render_template, request, url_for
 
 from tools_core import registry
 
@@ -12,43 +12,46 @@ TOOL_NAME = "Encryption & Decryption Tool"
 
 @app.context_processor
 def inject_globals():
-    return {
-        "tool_name": TOOL_NAME,
-        "groups": registry.GROUPS,
-    }
+    return {"tool_name": TOOL_NAME}
 
 
-@app.route("/")
+@app.route("/", methods=["GET", "POST"])
 def index():
-    first_group = next(iter(registry.GROUPS))
-    first_op = registry.GROUPS[first_group]["ops"][0]["id"]
-    return redirect(url_for("tool_page", group=first_group, op=first_op))
-
-
-@app.route("/tool/<group>", methods=["GET", "POST"])
-def tool_page(group):
-    spec = registry.group_spec(group)
-    if not spec:
-        abort(404)
     values = dict(request.values)
-    requested = values.get("op") or spec["ops"][0]["id"]
-    spec, op = registry.operation(group, requested)
-    should_run = "run" in values or any(values.get(field) for field in op["fields"])
-    result = None
+    family_id = values.get("family") or registry.FAMILIES[0]["id"]
+    action = values.get("action") or "encrypt"
+    family = registry.family(family_id)
+    _, op = registry.family_operation(family_id, action)
     error = ""
-    if should_run:
-        try:
-            result = registry.run_operation(op, values)
-        except ValueError as exc:
-            error = str(exc)
-        except Exception as exc:
-            error = "{}: {}".format(type(exc).__name__, exc)
-    return render_template("tool.html", group=group, spec=spec, op=op, values=values, result=result, error=error,
-                           current_group=group, current_op=op["id"])
+    result = None
+    if op is None:
+        error = "{} has no inverse operation.".format(family["label"])
+    else:
+        should_run = "run" in values or any(values.get(field) for field in op["fields"])
+        if should_run:
+            try:
+                result = registry.run_operation(op, values)
+            except ValueError as exc:
+                error = str(exc)
+            except Exception as exc:
+                error = "{}: {}".format(type(exc).__name__, exc)
+    output = result if isinstance(result, str) else ""
+    table = result if isinstance(result, dict) else None
+    return render_template(
+        "index.html",
+        families=registry.family_groups(),
+        family=family,
+        action=action,
+        op=op,
+        values=values,
+        output=output,
+        table=table,
+        error=error,
+    )
 
 
-@app.errorhandler(404)
-def not_found(error):
+@app.route("/tool/<group>")
+def legacy_tool_page(group):
     return redirect(url_for("index"))
 
 

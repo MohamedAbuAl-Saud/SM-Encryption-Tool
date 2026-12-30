@@ -3,21 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Base64-SM{% endblock %}</title>
+  <title>{% block title %}{{ tool_name }}{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="{{ url_for('index') }}">Base64<span>-SM</span></a>
+    <a class="brand" href="{{ url_for('index') }}">
+      <span class="mark">ED</span>
+      <span class="brand-text">
+        <strong>{{ tool_name }}</strong>
+        <small>{{ tool_name_ar }}</small>
+      </span>
+    </a>
     <nav class="tabs">
-      {% for endpoint, label in pages %}
-        <a href="{{ url_for(endpoint) }}" class="tab{% if request.endpoint == endpoint %} active{% endif %}">{{ label }}</a>
+      {% for name, title in groups %}
+        <a class="tab{% if request.path == '/tool/' + name %} active{% endif %}" href="{{ url_for('tool_page', group=name) }}">{{ title }}</a>
       {% endfor %}
     </nav>
   </header>
   <main class="shell">
     {% block content %}{% endblock %}
   </main>
-  <footer class="foot">Base64-SM · every operation runs locally on the server you control · no data leaves the host</footer>
+  <footer class="foot">{{ tool_name }} · everything runs locally on this host · nothing is stored or sent anywhere</footer>
 </body>
 </html>

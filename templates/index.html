@@ -1,30 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Base64-SM · encoding, hashing and encryption toolkit{% endblock %}
 {% block content %}
 <section class="hero">
-  <h1>Encoding, hashing and encryption in one place</h1>
-  <p>Convert Base64 and hex, hash text with SHA or Argon2id, encrypt with AES-256-GCM and inspect any string before you trust it.</p>
+  <h1>Encryption, hashing and encoding in one tool</h1>
+  <p>Thirty-five working operations across five sections: modern authenticated encryption with real key derivation, password hashing, classical ciphers, transport encodings and string analysis. Every operation runs on this server and returns a real result you can copy or decrypt back.</p>
 </section>
 <section class="grid">
-  <a class="card" href="{{ url_for('base64_page') }}">
-    <h2>Base64</h2>
-    <p>Encode or decode text and files, standard or URL-safe alphabet, with padding handled for you.</p>
+  {% for name, spec in specs.items() %}
+  <a class="card" href="{{ url_for('tool_page', group=name) }}">
+    <h2>{{ spec.title }}</h2>
+    <p>{{ spec.intro }}</p>
+    <span class="count">{{ spec.ops|length }} operations</span>
   </a>
-  <a class="card" href="{{ url_for('hex_page') }}">
-    <h2>Hex</h2>
-    <p>Convert text to hexadecimal and back, upper or lower case, whitespace tolerated.</p>
-  </a>
-  <a class="card" href="{{ url_for('hash_page') }}">
-    <h2>Hashing</h2>
-    <p>SHA-256, SHA-512, SHA-1 and MD5 digests, plus Argon2id password hashing and verification.</p>
-  </a>
-  <a class="card" href="{{ url_for('crypto_page') }}">
-    <h2>AES-256-GCM</h2>
-    <p>Authenticated encryption with a passphrase, PBKDF2 or scrypt key derivation, salt and nonce per message.</p>
-  </a>
-  <a class="card" href="{{ url_for('analyze_page') }}">
-    <h2>Analyze</h2>
-    <p>Guess the format, measure entropy and compare two strings byte for byte.</p>
-  </a>
+  {% endfor %}
 </section>
 {% endblock %}

@@ -1,6 +1,6 @@
-# Base64-SM
+# Encryption & Decryption Tool · أداة تشفير وفك تشفير
 
-A self-hosted web toolkit for the encoding and crypto chores that come up every day: Base64 and hex conversion for text and files, SHA digests, Argon2id password hashing and verification, AES-256-GCM encryption with a passphrase, and a string analyzer that tells you what you are looking at before you decode it.
+A self-hosted web tool for every encoding and crypto chore in one place: modern authenticated encryption, password hashing, the classical ciphers, transport encodings and string analysis. Thirty-five operations, each one working in both directions where that makes sense, all running on the server you control.
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Flask](https://img.shields.io/badge/flask-3.x-black)
@@ -8,39 +8,66 @@ A self-hosted web toolkit for the encoding and crypto chores that come up every 
 
 ## Why this exists
 
-Most online Base64 and hash tools send whatever you paste to someone else's server. This one is a single Flask app you run yourself: the data stays on the host, the crypto is done with a real library rather than a hand rolled implementation, and every page works without JavaScript.
+Online encoder and hash sites see everything you paste into them. This is one Flask app you run yourself: the data stays on your host, the crypto uses a real library instead of a hand rolled implementation, and every page works without JavaScript.
 
-## Features
+## Sections and operations
 
-- **Base64**: encode and decode text or whole files, standard or URL-safe alphabet, whitespace and missing padding handled, decoded files returned as a download.
-- **Hex**: text to hexadecimal and back, upper or lower case, `0x` prefixes and whitespace tolerated.
-- **Hashing**: SHA-256, SHA-512, SHA-1 and MD5 digests for any input, plus Argon2id password hashing (64 MiB, three passes) and a verification page that explains why a check failed.
-- **AES-256-GCM**: authenticated encryption with a passphrase, PBKDF2-HMAC-SHA256 at 600,000 iterations or scrypt (N=2^14), a fresh 16 byte salt and 12 byte nonce per message, and a self describing JSON bundle so a ciphertext can be decrypted later without guessing parameters.
-- **Analyze**: format detection (Base64, hex, URL, JWT, number, plain text), Shannon entropy, character classes, and a two string comparison with similarity and entropy side by side.
-- **Server rendered**: no JavaScript, no build step, works on a phone.
-- **Tested**: 16 unit tests covering the encoders, the hash vectors, Argon2id round trips, AES-GCM round trips, wrong passphrase and tampering, format detection and comparison.
+### Modern encryption
+
+| Operation | What it does |
+| --- | --- |
+| AES-256-GCM | Authenticated encryption with a passphrase, PBKDF2-HMAC-SHA256 at 600,000 iterations or scrypt (N=2^14), fresh 16 byte salt and 12 byte nonce per message |
+| AES-256-CBC | Classic block cipher mode with PKCS#7 padding plus an HMAC-SHA256 tag over the ciphertext, so tampering is detected before decryption |
+| ChaCha20-Poly1305 | The AEAD used where AES hardware acceleration is missing, same key derivation and bundle format |
+| RSA-3072 | Key pair generation, OAEP-SHA256 encryption with the public key, decryption with the private key |
+
+Every ciphertext is a self describing JSON bundle, so a message encrypted today can be decrypted later without guessing parameters:
+
+```json
+{"alg":"AES-256-GCM","kdf":"pbkdf2","salt":"…","nonce":"…","data":"…"}
+```
+
+### Hashing
+
+SHA-256, SHA-512, SHA-1 and MD5 digests; Argon2id password hashing (64 MiB, three passes) with a verification mode; bcrypt with cost 12 and verification; HMAC-SHA256 with a key.
+
+### Classical ciphers
+
+Caesar with any shift, Vigenère with a keyword, Atbash, ROT13, and XOR in both directions (hex in, text out). These are for puzzles, teaching and CTFs. None of them protect anything.
+
+### Encoding
+
+Base64 (standard or URL-safe), hex, binary, URL percent-encoding and Morse code, each in both directions.
+
+### Analysis
+
+Format detection (Base64, hex, URL, JWT, number, plain text), Shannon entropy, character classes, and a two value comparison with similarity and entropy side by side.
 
 ## Screenshots
 
-Overview:
+Overview of the five sections:
 
 ![Overview](docs/screenshots/overview.png)
 
-Base64 encoding of a URL-safe payload:
+AES-256-GCM encryption with a passphrase:
 
-![Base64](docs/screenshots/base64.png)
+![Modern encryption](docs/screenshots/modern.png)
 
 Argon2id password hashing:
 
 ![Hashing](docs/screenshots/hash.png)
 
-AES-256-GCM encryption with a passphrase:
+Vigenère, one of the classical ciphers:
 
-![Encryption](docs/screenshots/crypto.png)
+![Classical ciphers](docs/screenshots/classic.png)
 
-Analyzing an encoded string:
+Base64 with the URL-safe alphabet:
 
-![Analyze](docs/screenshots/analyze.png)
+![Encoding](docs/screenshots/encoding.png)
+
+Analysing an encoded string:
+
+![Analysis](docs/screenshots/analysis.png)
 
 ## Installation
 
@@ -61,54 +88,45 @@ PORT=8080 SECRET_KEY="$(python3 -c 'import secrets;print(secrets.token_hex(32))'
 
 ## Usage
 
-Every page is also addressable with query parameters, which makes the tool scriptable and easy to bookmark:
+Each page exposes its operations as tabs, and every operation is also reachable with query parameters, which makes the tool scriptable and easy to bookmark:
 
 ```bash
-curl -s "http://127.0.0.1:5099/base64?mode=encode&text=hello%20world&urlsafe=1"
-curl -s "http://127.0.0.1:5099/hash?mode=sha&text=hello"
-curl -s "http://127.0.0.1:5099/analyze?mode=analyze&text=aGVsbG8gd29ybGQ="
+curl -s "http://127.0.0.1:5099/tool/modern?op=gcm-encrypt&text=hello&passphrase=demo&kdf=pbkdf2"
+curl -s "http://127.0.0.1:5099/tool/encoding?op=base64-encode&text=hello&urlsafe=1"
+curl -s "http://127.0.0.1:5099/tool/analysis?op=inspect&text=aGVsbG8="
 ```
 
-| Page | What it does | Parameters |
-| --- | --- | --- |
-| `/base64` | Encode or decode text and files | `mode=encode\|decode`, `text`, `urlsafe=1`, `file` |
-| `/hex` | Text to hex and back | `mode`, `text`, `upper=1` |
-| `/hash` | SHA family digests, Argon2id hash and verify | `mode=sha\|argon2\|verify`, `text`, `stored` |
-| `/crypto` | AES-256-GCM encrypt and decrypt | `mode=encrypt\|decrypt`, `text`, `passphrase`, `kdf=pbkdf2\|scrypt` |
-| `/analyze` | Inspect one string or compare two | `mode=analyze\|compare`, `text`, `second` |
-
-### The ciphertext bundle
-
-Encryption returns a JSON object, Base64 inside, that carries everything needed to decrypt except the passphrase:
-
-```json
-{"v":1,"alg":"AES-256-GCM","kdf":"pbkdf2","iterations":600000,
- "salt":"…","nonce":"…","data":"…"}
-```
-
-Decrypt with the same passphrase and KDF. A wrong passphrase and a modified ciphertext fail the same way, because GCM authenticates the ciphertext before it returns anything.
+| Page | Operations |
+| --- | --- |
+| `/tool/modern` | `gcm-encrypt`, `gcm-decrypt`, `cbc-encrypt`, `cbc-decrypt`, `chacha-encrypt`, `chacha-decrypt`, `rsa-generate`, `rsa-encrypt`, `rsa-decrypt` |
+| `/tool/hash` | `sha`, `argon2`, `argon2-verify`, `bcrypt`, `bcrypt-verify`, `hmac` |
+| `/tool/classic` | `caesar-encode`, `caesar-decode`, `vigenere-encode`, `vigenere-decode`, `atbash`, `rot13`, `xor`, `xor-decode` |
+| `/tool/encoding` | `base64-encode`, `base64-decode`, `hex-encode`, `hex-decode`, `binary-encode`, `binary-decode`, `url-encode`, `url-decode`, `morse-encode`, `morse-decode` |
+| `/tool/analysis` | `inspect`, `compare` |
 
 ## Security notes
 
 - The app is meant for a trusted network. Put it behind a reverse proxy with TLS and authentication before exposing it.
-- Nothing is written to disk: uploads are processed in memory and downloads are streamed back.
-- Uploads are capped at 16 MB by the Flask configuration.
-- Passwords are never stored by this app. The Argon2id page shows a hash you can copy into your own store, and the verify page checks a hash you already have.
+- Nothing is written to disk and no key, passphrase or plaintext is logged.
+- AES-CBC in this tool always carries an HMAC-SHA256 tag; a wrong passphrase and a modified ciphertext both fail before any plaintext is returned.
+- RSA is used with OAEP-SHA256, and the key pair is generated in the page and shown to you only, never stored.
 - Encryption is only as strong as the passphrase. Use a long one.
 
 ## Project layout
 
 ```
-app.py               routes for every page
+app.py                 routes for the overview and the five tool pages
 tools_core/
-  encoders.py        Base64, URL-safe Base64, hex, format sniffing
-  hashing.py         SHA family, Argon2id hash and verify
-  crypto.py          AES-256-GCM with PBKDF2 or scrypt
-  analysis.py        entropy, format detection, comparison
-templates/           server rendered pages
-static/style.css     responsive layout
-tests/               unit tests for every module
-legacy/              the original shell script this project started from
+  registry.py          the operation catalogue that drives the UI
+  modern.py            AES-GCM, AES-CBC, ChaCha20-Poly1305, RSA
+  hashing.py           SHA family, Argon2id, bcrypt, HMAC
+  classic.py           Caesar, Vigenere, Atbash, ROT13, XOR, Morse
+  encoding.py          Base64, hex, binary, URL encoding
+  analysis.py          entropy, format detection, comparison
+templates/             server rendered pages
+static/style.css       dark, responsive layout
+tests/                 unit tests for every module and every operation
+legacy/                the original shell script this project started from
 ```
 
 ## Tests
@@ -117,9 +135,11 @@ legacy/              the original shell script this project started from
 python3 -m pytest tests -v
 ```
 
+Thirty-three tests cover the encoders, the classical ciphers, every modern cipher round trip, wrong passphrase and tampering failures, RSA key generation and decryption with the wrong key, bcrypt and HMAC, and a smoke test that runs every registered operation.
+
 ## Legacy
 
-The repository started life as a small bash script for Base64 text encryption. It is kept unchanged in `legacy/encryption-DF.sh` for reference; the Flask app replaces it.
+The repository started life as a small bash script for Base64 text encryption. It is kept unchanged in `legacy/encryption-DF.sh` for reference; this Flask app replaces it.
 
 ## License
 

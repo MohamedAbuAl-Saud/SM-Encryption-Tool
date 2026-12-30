@@ -52,3 +52,29 @@ def needs_rehash(stored):
         return HASHER.check_needs_rehash(stored)
     except (InvalidHashError, VerificationError):
         return False
+
+
+def hmac_sha256(value, key):
+    import hmac as hmac_module
+
+    if not key:
+        raise ValueError("a key is required for HMAC")
+    return hmac_module.new(key.encode("utf-8"), (value or "").encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def bcrypt_hash(password, rounds=12):
+    import bcrypt as bcrypt_module
+
+    if not password:
+        raise ValueError("password is required")
+    return bcrypt_module.hashpw(password.encode("utf-8"), bcrypt_module.gensalt(rounds=rounds)).decode("utf-8")
+
+
+def bcrypt_verify(stored, password):
+    import bcrypt as bcrypt_module
+
+    try:
+        matched = bcrypt_module.checkpw((password or "").encode("utf-8"), (stored or "").strip().encode("utf-8"))
+    except ValueError:
+        return False, "not a valid bcrypt hash"
+    return (True, "match") if matched else (False, "password does not match this hash")

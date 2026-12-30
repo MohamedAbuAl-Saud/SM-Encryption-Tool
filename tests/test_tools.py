@@ -6,8 +6,8 @@ from tools_core import analysis, crypto, encoders, hashing
 
 
 def test_base64_round_trip_text():
-    encoded = encoders.encode_text("مرحبا Base64")
-    assert encoders.decode_text(encoded) == "مرحبا Base64"
+    encoded = encoders.encode_text("hello Base64")
+    assert encoders.decode_text(encoded) == "hello Base64"
 
 
 def test_base64_urlsafe_differs_and_decodes():

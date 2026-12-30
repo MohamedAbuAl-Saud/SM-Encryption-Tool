@@ -1,4 +1,4 @@
-# Encryption & Decryption Tool · أداة تشفير وفك تشفير
+# Encryption & Decryption Tool
 
 A self-hosted web tool for every encoding and crypto chore in one place: modern authenticated encryption, password hashing, the classical ciphers, transport encodings and string analysis. Thirty-five operations, each one working in both directions where that makes sense, all running on the server you control.
 

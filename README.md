@@ -72,8 +72,8 @@ Analysing an encoded string:
 ## Installation
 
 ```bash
-git clone https://github.com/MohamedAbuAl-Saud/Base64-SM.git
-cd Base64-SM
+git clone https://github.com/MohamedAbuAl-Saud/SM-Encryption-Tool.git
+cd SM-Encryption-Tool
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt

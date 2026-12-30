@@ -1,71 +1,74 @@
 {% extends "base.html" %}
-{% block title %}{{ spec.title }} · {{ tool_name }}{% endblock %}
+{% block title %}{{ op.label }} · {{ tool_name }}{% endblock %}
 {% block content %}
-<h1>{{ spec.title }}</h1>
-<p class="intro">{{ spec.intro }}</p>
-<nav class="ops">
-  {% for item in spec.ops %}
-    <a class="op{% if item.id == op.id %} active{% endif %}" href="{{ url_for('tool_page', group=group, op=item.id) }}">{{ item.label }}</a>
-  {% endfor %}
-</nav>
-<form method="post" class="panel">
+<div class="work-head">
+  <h1>{{ op.label }}</h1>
+  <p>{{ spec.intro }}</p>
+</div>
+<form method="post" class="work-form" id="tool-form">
   <input type="hidden" name="op" value="{{ op.id }}">
-  {% if 'text' in op.fields %}
-    <label class="field"><span>Input</span>
-      <textarea name="text" rows="6" placeholder="Text, ciphertext or hash">{{ values.get('text', '') }}</textarea>
-    </label>
+  {% if 'text' in op.fields or 'stored' in op.fields or 'key' in op.fields %}
+  <section class="pane">
+    <div class="pane-head"><span>input</span><span class="pane-hint">{% if 'stored' in op.fields %}hash or private key{% elif 'key' in op.fields %}plaintext or ciphertext{% else %}plaintext or ciphertext{% endif %}</span></div>
+    {% if 'text' in op.fields %}
+      <textarea id="input-text" name="text" rows="8" spellcheck="false" placeholder="Paste the value to work on">{{ values.get('text', '') }}</textarea>
+    {% endif %}
+    {% if 'second' in op.fields %}
+      <textarea id="input-second" name="second" rows="3" spellcheck="false" placeholder="Second value to compare">{{ values.get('second', '') }}</textarea>
+    {% endif %}
+    {% if 'stored' in op.fields %}
+      <textarea name="stored" rows="4" spellcheck="false" placeholder="Stored hash, or PEM private key">{{ values.get('stored', '') }}</textarea>
+    {% endif %}
+    {% if 'key' in op.fields %}
+      <textarea name="key" rows="3" spellcheck="false" placeholder="Cipher key, or PEM public key">{{ values.get('key', '') }}</textarea>
+    {% endif %}
+  </section>
   {% endif %}
-  {% if 'second' in op.fields %}
-    <label class="field"><span>Second value</span>
-      <textarea name="second" rows="3" placeholder="Value to compare against">{{ values.get('second', '') }}</textarea>
-    </label>
-  {% endif %}
-  {% if 'stored' in op.fields %}
-    <label class="field"><span>Stored hash, or private key</span>
-      <textarea name="stored" rows="4" placeholder="Paste the stored hash or the PEM private key">{{ values.get('stored', '') }}</textarea>
-    </label>
-  {% endif %}
-  {% if 'key' in op.fields %}
-    <label class="field"><span>Key or public key</span>
-      <textarea name="key" rows="3" placeholder="Cipher key, or the PEM public key">{{ values.get('key', '') }}</textarea>
-    </label>
-  {% endif %}
-  {% if 'passphrase' in op.fields %}
-    <label class="field"><span>Passphrase</span>
-      <input type="password" name="passphrase" value="{{ values.get('passphrase', '') }}" autocomplete="off" placeholder="Passphrase">
-    </label>
-  {% endif %}
-  {% if 'shift' in op.fields %}
-    <label class="field narrow"><span>Shift</span>
-      <input type="number" name="shift" value="{{ values.get('shift', '3') }}" min="0" max="25">
-    </label>
-  {% endif %}
-  {% if 'kdf' in op.fields %}
-    <label class="field narrow"><span>Key derivation</span>
-      <select name="kdf">
-        <option value="pbkdf2" {% if values.get('kdf', 'pbkdf2') == 'pbkdf2' %}selected{% endif %}>PBKDF2-HMAC-SHA256</option>
-        <option value="scrypt" {% if values.get('kdf') == 'scrypt' %}selected{% endif %}>scrypt</option>
-      </select>
-    </label>
-  {% endif %}
-  {% if 'urlsafe' in op.fields %}
-    <label class="check"><input type="checkbox" name="urlsafe" value="1" {% if values.get('urlsafe') %}checked{% endif %}> URL-safe alphabet</label>
-  {% endif %}
-  {% if 'upper' in op.fields %}
-    <label class="check"><input type="checkbox" name="upper" value="1" {% if values.get('upper') %}checked{% endif %}> Uppercase output</label>
-  {% endif %}
-  <div class="actions"><button type="submit" name="run" value="1">Run</button></div>
-</form>
-{% if error %}<div class="alert error">{{ error }}</div>{% endif %}
-{% if result is mapping %}
-  <div class="panel"><div class="panel-head">Result</div>
-    <table class="table">
-      {% for key, value in result.items() %}
-        <tr><th>{{ key.replace('_', ' ') }}</th><td>{% if value is string or value is number %}{{ value }}{% else %}<code>{{ value }}</code>{% endif %}</td></tr>
-      {% endfor %}
-    </table>
+  <section class="options">
+    {% if 'passphrase' in op.fields %}
+      <label class="opt"><span>passphrase</span><input type="password" name="passphrase" value="{{ values.get('passphrase', '') }}" autocomplete="off"></label>
+    {% endif %}
+    {% if 'shift' in op.fields %}
+      <label class="opt narrow"><span>shift</span><input type="number" name="shift" value="{{ values.get('shift', '3') }}" min="0" max="25"></label>
+    {% endif %}
+    {% if 'kdf' in op.fields %}
+      <label class="opt"><span>kdf</span>
+        <select name="kdf">
+          <option value="pbkdf2" {% if values.get('kdf', 'pbkdf2') == 'pbkdf2' %}selected{% endif %}>pbkdf2-hmac-sha256</option>
+          <option value="scrypt" {% if values.get('kdf') == 'scrypt' %}selected{% endif %}>scrypt</option>
+        </select>
+      </label>
+    {% endif %}
+    {% if 'urlsafe' in op.fields %}
+      <label class="opt check"><input type="checkbox" name="urlsafe" value="1" {% if values.get('urlsafe') %}checked{% endif %}><span>url-safe</span></label>
+    {% endif %}
+    {% if 'upper' in op.fields %}
+      <label class="opt check"><input type="checkbox" name="upper" value="1" {% if values.get('upper') %}checked{% endif %}><span>uppercase</span></label>
+    {% endif %}
+  </section>
+  <div class="toolbar">
+    <button type="submit" name="run" value="1" class="primary">Run</button>
+    <button type="button" class="ghost" id="swap">Swap in / out</button>
+    <button type="button" class="ghost" data-copy="input-text">Copy input</button>
+    <button type="button" class="ghost" data-copy="output-text">Copy output</button>
   </div>
-{% elif result %}
-  <div class="panel"><div class="panel-head">Result</div><pre>{{ result }}</pre></div>
+</form>
+{% if error %}
+<section class="pane out"><div class="pane-head"><span>error</span></div><pre class="error">{{ error }}</pre></section>
+{% endif %}
+{% if result is mapping %}
+<section class="pane out">
+  <div class="pane-head"><span>output</span><span class="pane-hint">structured result</span></div>
+  <table class="kv">
+    {% for key, value in result.items() %}
+      <tr><th>{{ key.replace('_', ' ') }}</th><td>{% if value is string or value is number %}{{ value }}{% else %}<code>{{ value }}</code>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% else %}
+<section class="pane out">
+  <div class="pane-head"><span>output</span><span class="pane-hint">{% if result %}ready{% else %}empty{% endif %}</span></div>
+  <textarea id="output-text" rows="8" readonly spellcheck="false">{{ result or '' }}</textarea>
+</section>
 {% endif %}
 {% endblock %}

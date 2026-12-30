@@ -1,6 +1,6 @@
 import os
 
-from flask import Flask, abort, render_template, request
+from flask import Flask, abort, redirect, render_template, request, url_for
 
 from tools_core import registry
 
@@ -8,21 +8,21 @@ app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or os.urandom(32)
 
 TOOL_NAME = "Encryption & Decryption Tool"
-TOOL_NAME_AR = "أداة تشفير وفك تشفير"
 
 
 @app.context_processor
 def inject_globals():
     return {
         "tool_name": TOOL_NAME,
-        "tool_name_ar": TOOL_NAME_AR,
-        "groups": [(name, spec["title"]) for name, spec in registry.GROUPS.items()],
+        "groups": registry.GROUPS,
     }
 
 
 @app.route("/")
 def index():
-    return render_template("index.html", specs=registry.GROUPS)
+    first_group = next(iter(registry.GROUPS))
+    first_op = registry.GROUPS[first_group]["ops"][0]["id"]
+    return redirect(url_for("tool_page", group=first_group, op=first_op))
 
 
 @app.route("/tool/<group>", methods=["GET", "POST"])
@@ -43,12 +43,13 @@ def tool_page(group):
             error = str(exc)
         except Exception as exc:
             error = "{}: {}".format(type(exc).__name__, exc)
-    return render_template("tool.html", group=group, spec=spec, op=op, values=values, result=result, error=error)
+    return render_template("tool.html", group=group, spec=spec, op=op, values=values, result=result, error=error,
+                           current_group=group, current_op=op["id"])
 
 
 @app.errorhandler(404)
 def not_found(error):
-    return render_template("index.html", specs=registry.GROUPS), 404
+    return redirect(url_for("index"))
 
 
 if __name__ == "__main__":
